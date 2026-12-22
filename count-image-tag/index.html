@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contar y dividir imágenes</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#17252f;--line:#b9c8d2;--acc:#1463a5;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#121c24;--card:#1a2833;--ink:#e4eef4;--line:#3b505f;--acc:#72bdf2;--on:#10202c}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:960px;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+textarea{width:100%;height:220px;padding:10px;font:13px ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+input,button{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:var(--on);border:0;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#total{font-size:2.2rem;font-weight:700;color:var(--acc)}
+</style>
+</head>
+<body>
+<h1>Contar y dividir imágenes</h1>
+<label for="src">Pega tu HTML</label>
+<textarea id="src"></textarea>
+<div class="fila"><input type="file" id="file" accept=".html,.htm,.txt" aria-label="Abrir archivo HTML"></div>
+<p><span id="total">0</span> etiquetas &lt;img&gt;</p>
+<div class="fila">
+  <label for="n">Imágenes en el primer HTML</label>
+  <input type="number" id="n" min="1" step="1" value="1">
+  <button id="dividir" disabled>Dividir</button>
+</div>
+<p id="msg" role="status"></p>
+<div class="dos" id="res"></div>
+<script>
+const $=id=>document.getElementById(id);
+const parse=()=>new DOMParser().parseFromString($('src').value,'text/html');
+
+function contar(){
+  const t=parse().querySelectorAll('img').length;
+  $('total').textContent=t;
+  $('n').max=Math.max(t-1,1);
+  $('dividir').disabled=t<2;
+  $('res').innerHTML='';
+  $('msg').textContent=t<2?'Se necesitan al menos 2 imágenes para dividir.':'';
+}
+
+function parte(n,primera){
+  const doc=parse();
+  const corte=doc.body.querySelectorAll('img')[n];
+  if(!corte) return null;
+  const r=doc.createRange();
+  if(primera){r.setStartBefore(corte);r.setEnd(doc.body,doc.body.childNodes.length);}
+  else{r.setStart(doc.body,0);r.setEndBefore(corte);}
+  r.deleteContents();
+  const completo=/<html|<body|<!doctype/i.test($('src').value);
+  return completo?'<!DOCTYPE html>\n'+doc.documentElement.outerHTML
+                 :doc.head.innerHTML+doc.body.innerHTML;
+}
+
+function mostrar(html,i){
+  const d=document.createElement('div');
+  const c=new DOMParser().parseFromString(html,'text/html').querySelectorAll('img').length;
+  d.innerHTML=`<h2>Parte ${i} (${c} img)</h2><textarea readonly></textarea><div class="fila"><button>Copiar</button><button>Descargar</button></div>`;
+  const ta=d.querySelector('textarea');
+  ta.value=html;
+  const [copiar,bajar]=d.querySelectorAll('button');
+  copiar.onclick=async()=>{
+    try{await navigator.clipboard.writeText(html);copiar.textContent='Copiado';}
+    catch(e){ta.select();copiar.textContent='Presiona Ctrl+C';}
+  };
+  bajar.onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+    a.download=`parte-${i}.html`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('res').append(d);
+}
+
+$('src').oninput=contar;
+$('file').onchange=async e=>{
+  const f=e.target.files[0];
+  if(f){$('src').value=await f.text();contar();}
+};
+$('dividir').onclick=()=>{
+  const n=Number($('n').value);
+  $('res').innerHTML='';
+  const a=Number.isInteger(n)&&n>0?parte(n,true):null;
+  if(a===null){$('msg').textContent='Escribe un número entero entre 1 y '+$('n').max+'.';return;}
+  $('msg').textContent='';
+  mostrar(a,1);
+  mostrar(parte(n,false),2);
+};
+</script>
+</body>
+</html>
