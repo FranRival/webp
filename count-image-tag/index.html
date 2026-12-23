@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contar y dividir imágenes</title>
+<title>Count and split images</title>
 <style>
 :root{color-scheme:light dark;--bg:#eef3f6;--card:#fff;--ink:#17252f;--line:#b9c8d2;--acc:#1463a5;--on:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#121c24;--card:#1a2833;--ink:#e4eef4;--line:#3b505f;--acc:#72bdf2;--on:#10202c}}
@@ -19,15 +19,15 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
-<h1>Contar y dividir imágenes</h1>
-<label for="src">Pega tu HTML</label>
+<h1>Count and split images</h1>
+<label for="src">Paste your HTML</label>
 <textarea id="src"></textarea>
-<div class="fila"><input type="file" id="file" accept=".html,.htm,.txt" aria-label="Abrir archivo HTML"></div>
-<p><span id="total">0</span> etiquetas &lt;img&gt;</p>
+<div class="fila"><input type="file" id="file" accept=".html,.htm,.txt" aria-label="Open HTML file"></div>
+<p><span id="total">0</span> &lt;img&gt; tags</p>
 <div class="fila">
-  <label for="n">Imágenes en el primer HTML</label>
+  <label for="n">Images in the first HTML</label>
   <input type="number" id="n" min="1" step="1" value="1">
-  <button id="dividir" disabled>Dividir</button>
+  <button id="dividir" disabled>Split</button>
 </div>
 <p id="msg" role="status"></p>
 <div class="dos" id="res"></div>
@@ -41,7 +41,7 @@ function contar(){
   $('n').max=Math.max(t-1,1);
   $('dividir').disabled=t<2;
   $('res').innerHTML='';
-  $('msg').textContent=t<2?'Se necesitan al menos 2 imágenes para dividir.':'';
+  $('msg').textContent=t<2?'At least 2 images are needed to split.':'';
 }
 
 function parte(n,primera){
@@ -60,18 +60,18 @@ function parte(n,primera){
 function mostrar(html,i){
   const d=document.createElement('div');
   const c=new DOMParser().parseFromString(html,'text/html').querySelectorAll('img').length;
-  d.innerHTML=`<h2>Parte ${i} (${c} img)</h2><textarea readonly></textarea><div class="fila"><button>Copiar</button><button>Descargar</button></div>`;
+  d.innerHTML=`<h2>Part ${i} (${c} img)</h2><textarea readonly></textarea><div class="fila"><button>Copy</button><button>Download</button></div>`;
   const ta=d.querySelector('textarea');
   ta.value=html;
   const [copiar,bajar]=d.querySelectorAll('button');
   copiar.onclick=async()=>{
-    try{await navigator.clipboard.writeText(html);copiar.textContent='Copiado';}
-    catch(e){ta.select();copiar.textContent='Presiona Ctrl+C';}
+    try{await navigator.clipboard.writeText(html);copiar.textContent='Copied';}
+    catch(e){ta.select();copiar.textContent='Press Ctrl+C';}
   };
   bajar.onclick=()=>{
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
-    a.download=`parte-${i}.html`;
+    a.download=`part-${i}.html`;
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -87,7 +87,7 @@ $('dividir').onclick=()=>{
   const n=Number($('n').value);
   $('res').innerHTML='';
   const a=Number.isInteger(n)&&n>0?parte(n,true):null;
-  if(a===null){$('msg').textContent='Escribe un número entero entre 1 y '+$('n').max+'.';return;}
+  if(a===null){$('msg').textContent='Enter a whole number between 1 and '+$('n').max+'.';return;}
   $('msg').textContent='';
   mostrar(a,1);
   mostrar(parte(n,false),2);
